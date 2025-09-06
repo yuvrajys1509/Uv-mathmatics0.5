@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mathematic UV 0.5</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #a1c4fd, #c2e9fb);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      text-align: center;
+      background: white;
+      padding: 40px;
+      border-radius: 25px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+      width: 700px;
+    }
+    h1 {
+      font-size: 36px;
+      color: #333;
+      margin-bottom: 25px;
+    }
+    button {
+      padding: 18px 28px;
+      margin: 12px;
+      border: none;
+      border-radius: 15px;
+      background: #007bff;
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    select {
+      padding: 12px;
+      font-size: 20px;
+      margin: 12px;
+      border-radius: 12px;
+      border: 2px solid #007bff;
+    }
+    .hidden {
+      display: none;
+    }
+    #question {
+      font-size: 32px;
+      margin: 20px 0;
+      font-weight: bold;
+    }
+    #score, #timer {
+      font-size: 22px;
+      margin: 12px 0;
+    }
+    input {
+      padding: 15px;
+      font-size: 24px;
+      margin: 12px;
+      border-radius: 12px;
+      border: 2px solid #007bff;
+      width: 240px;
+      text-align: center;
+    }
+    ul { list-style: none; padding: 0; }
+    li { font-size: 20px; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Instructions Screen -->
+    <div id="instructionScreen">
+      <h1>📘 Instructions</h1>
+      <p>1️⃣ Do not use calculator</p>
+      <p>2️⃣ Use your mind and test your mind</p>
+      <button onclick="showStartScreen()"><i class="fas fa-arrow-right"></i> Continue</button>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="startScreen" class="hidden">
+      <h1>🎮 Mathematic UV 0.5</h1>
+      <p>Choose Game Level:</p>
+      <select id="gameLevel">
+        <option value="medium">📶 Medium</option>
+        <option value="high">⚡ High</option>
+        <option value="extreme">🔥 Extreme</option>
+      </select>
+      <br>
+      <button onclick="chooseLevel()"><i class="fas fa-play"></i> Play</button>
+      <button onclick="toggleMusic()"><i id="musicIcon" class="fas fa-music"></i></button>
+      <button onclick="showLeaderboard()"><i class="fas fa-trophy"></i></button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="hidden">
+      <h2 id="level">Level 1</h2>
+      <div id="question"></div>
+      <input type="number" id="answer" placeholder="Enter answer">
+      <br>
+      <button onclick="checkAnswer()"><i class="fas fa-check"></i> Submit</button>
+      <div id="score"><i class="fas fa-star"></i> Score: 0</div>
+      <div id="timer"><i class="fas fa-clock"></i> Time: 30s</div>
+      <br>
+      <button onclick="stopGame()"><i class="fas fa-stop"></i> Stop</button>
+      <button onclick="replayLevel()"><i class="fas fa-redo"></i> Replay</button>
+      <button onclick="backToMenu()"><i class="fas fa-arrow-left"></i> Back</button>
+    </div>
+
+    <!-- End Screen -->
+    <div id="endScreen" class="hidden">
+      <h1>🏁 Game Over!</h1>
+      <p id="finalScore"></p>
+      <button onclick="restartGame()"><i class="fas fa-rotate-right"></i> Restart</button>
+      <button onclick="showLeaderboard()"><i class="fas fa-trophy"></i></button>
+    </div>
+
+    <!-- Leaderboard Screen -->
+    <div id="leaderboardScreen" class="hidden">
+      <h1><i class="fas fa-trophy"></i> Leaderboard</h1>
+      <ul id="leaderboard"></ul>
+      <button onclick="clearLeaderboard()"><i class="fas fa-trash"></i> Clear Scores</button>
+      <button onclick="backToStart()"><i class="fas fa-arrow-left"></i> Back</button>
+    </div>
+  </div>
+
+  <!-- Background music -->
+  <audio id="bgMusic" loop>
+    <source src="https://www.bensound.com/bensound-music/bensound-creativeminds.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    let score = 0;
+    let level = 1;
+    let currentAnswer;
+    let mode = "medium";
+    let timer;
+    let timeLeft = 30;
+    let leaderboard = [];
+
+    function showStartScreen() {
+      document.getElementById("instructionScreen").classList.add("hidden");
+      document.getElementById("startScreen").classList.remove("hidden");
+    }
+
+    function chooseLevel() {
+      mode = document.getElementById("gameLevel").value;
+      startGame(mode);
+    }
+
+    function startGame(selectedMode) {
+      mode = selectedMode;
+      score = 0;
+      level = 1;
+      document.getElementById("startScreen").classList.add("hidden");
+      document.getElementById("endScreen").classList.add("hidden");
+      document.getElementById("leaderboardScreen").classList.add("hidden");
+      document.getElementById("gameScreen").classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      document.getElementById("level").textContent = "Level " + level + " (" + mode + ")";
+      
+      let num1, num2, operator;
+      if (mode === "medium") {
+        num1 = Math.floor(Math.random() * 10) + 1;
+        num2 = Math.floor(Math.random() * 10) + 1;
+      } else if (mode === "high") {
+        num1 = Math.floor(Math.random() * 50) + 10;
+        num2 = Math.floor(Math.random() * 50) + 10;
+      } else {
+        num1 = Math.floor(Math.random() * 100) + 50;
+        num2 = Math.floor(Math.random() * 100) + 50;
+      }
+
+      const operators = ["+", "-", "*"];
+      operator = operators[Math.floor(Math.random() * operators.length)];
+
+      if (operator === "+") currentAnswer = num1 + num2;
+      if (operator === "-") currentAnswer = num1 - num2;
+      if (operator === "*") currentAnswer = num1 * num2;
+
+      document.getElementById("question").textContent = `❓ ${num1} ${operator} ${num2} = ?`;
+      document.getElementById("answer").value = "";
+      document.getElementById("score").innerHTML = `<i class="fas fa-star"></i> Score: ${score}`;
+      
+      clearInterval(timer);
+      timeLeft = 30;
+      timer = setInterval(updateTimer, 1000);
+      updateTimer();
+    }
+
+    function updateTimer() {
+      document.getElementById("timer").innerHTML = `<i class="fas fa-clock"></i> Time: ${timeLeft}s`;
+      if (timeLeft <= 0) {
+        clearInterval(timer);
+        endGame();
+      }
+      timeLeft--;
+    }
+
+    function checkAnswer() {
+      const userAns = parseInt(document.getElementById("answer").value);
+      if (userAns === currentAnswer) {
+        score += 10;
+        level++;
+        loadQuestion();
+      } else {
+        endGame();
+      }
+    }
+
+    function stopGame() {
+      clearInterval(timer);
+      endGame();
+    }
+
+    function replayLevel() {
+      clearInterval(timer);
+      loadQuestion();
+    }
+
+    function backToMenu() {
+      clearInterval(timer);
+      document.getElementById("gameScreen").classList.add("hidden");
+      document.getElementById("startScreen").classList.remove("hidden");
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      document.getElementById("gameScreen").classList.add("hidden");
+      document.getElementById("endScreen").classList.remove("hidden");
+      document.getElementById("finalScore").textContent = "⭐ Your Score: " + score + " | Levels Completed: " + (level - 1);
+      leaderboard.push(score);
+      leaderboard.sort((a,b) => b-a);
+      if (leaderboard.length > 10) leaderboard.pop();
+    }
+
+    function restartGame() {
+      document.getElementById("startScreen").classList.remove("hidden");
+      document.getElementById("endScreen").classList.add("hidden");
+    }
+
+    function showLeaderboard() {
+      document.getElementById("startScreen").classList.add("hidden");
+      document.getElementById("endScreen").classList.add("hidden");
+      document.getElementById("gameScreen").classList.add("hidden");
+      document.getElementById("leaderboardScreen").classList.remove("hidden");
+      
+      let list = document.getElementById("leaderboard");
+      list.innerHTML = "";
+      leaderboard.forEach((s, i) => {
+        list.innerHTML += `<li>🏅 ${i+1}. Score: ${s}</li>`;
+      });
+    }
+
+    function clearLeaderboard() {
+      leaderboard = [];
+      document.getElementById("leaderboard").innerHTML = "";
+    }
+
+    function backToStart() {
+      document.getElementById("leaderboardScreen").classList.add("hidden");
+      document.getElementById("startScreen").classList.remove("hidden");
+    }
+
+    function toggleMusic() {
+      let music = document.getElementById("bgMusic");
+      let icon = document.getElementById("musicIcon");
+      if (music.paused) {
+        music.play();
+        icon.classList.replace("fa-music", "fa-volume-up");
+      } else {
+        music.pause();
+        icon.classList.replace("fa-volume-up", "fa-music");
+      }
+    }
+
+    // ENTER key to submit
+    document.getElementById("answer").addEventListener("keypress", function(event) {
+      if (event.key === "Enter") {
+        event.preventDefault(); 
+        checkAnswer(); 
+      }
+    });
+  </script>
+</body>
+</html>s
